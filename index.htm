@@ -32,7 +32,7 @@
       flex-direction: column;
       align-items: center;
       gap: 8px;
-      z-index: 30;
+      z-index: 40;
     }
 
     .dice {
@@ -50,7 +50,7 @@
       font-size: 2.6rem;
       font-weight: 800;
       cursor: pointer;
-      transition: transform 0.15s ease;
+      transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
     .dice:active {
@@ -61,6 +61,12 @@
       animation: shake 0.4s ease-in-out infinite;
     }
 
+    .dice.attention {
+      border-color: #ef4444;
+      box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.2);
+      animation: shake 0.35s ease-in-out 2;
+    }
+
     .dice-subtext {
       font-size: 0.95rem;
       font-weight: 700;
@@ -69,13 +75,27 @@
       white-space: nowrap;
     }
 
+    .press-counter {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #475569;
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 999px;
+      padding: 4px 12px;
+      min-height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
     @keyframes shake {
       0%, 100% { transform: rotate(0deg); }
       25% { transform: rotate(-14deg); }
       75% { transform: rotate(14deg); }
     }
 
-    /* Minimal Stage Layout */
+    /* Minimal White Stage Layout */
     .stage {
       width: 100%;
       height: 100%;
@@ -83,7 +103,9 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      gap: 64px;
       position: relative;
+      padding: 24px;
     }
 
     /* Gas Character on Pure White Background */
@@ -97,16 +119,27 @@
       align-items: center;
       justify-content: center;
       position: relative;
-      z-index: 10;
-      transition: transform 0.15s ease;
+      z-index: 15;
+      transition: transform 0.15s ease, opacity 0.2s ease, filter 0.2s ease;
     }
 
-    .gas-btn:hover {
-      transform: scale(1.03);
+    .gas-btn:hover:not(.locked) {
+      transform: scale(1.04);
+    }
+
+    /* Locked state before rolling dice */
+    .gas-btn.locked {
+      cursor: not-allowed;
+      opacity: 0.55;
+      filter: grayscale(35%);
     }
 
     .gas-btn.squish {
-      animation: pressSquish 0.45s ease;
+      animation: pressSquish 0.42s ease;
+    }
+
+    .gas-btn.farted {
+      animation: fartShake 0.65s ease;
     }
 
     .gas-btn img {
@@ -133,11 +166,44 @@
       padding: 16px;
     }
 
+    .fart-cloud {
+      position: absolute;
+      top: -28px;
+      right: -28px;
+      font-size: 3.4rem;
+      pointer-events: none;
+      animation: popCloud 0.6s ease forwards;
+    }
+
+    @keyframes popCloud {
+      0% { transform: scale(0.3); opacity: 0; }
+      40% { transform: scale(1.25); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
     @keyframes pressSquish {
       0% { transform: scale(1); }
       35% { transform: scale(1.22, 0.78); }
       70% { transform: scale(0.9, 1.1); }
       100% { transform: scale(1); }
+    }
+
+    @keyframes fartShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+      20% { transform: translate(-14px, 4px) rotate(-10deg) scale(1.12); }
+      40% { transform: translate(14px, -4px) rotate(10deg) scale(1.15); }
+      60% { transform: translate(-12px, 2px) rotate(-8deg) scale(1.1); }
+      80% { transform: translate(10px, -2px) rotate(6deg) scale(1.05); }
+    }
+
+    /* Card Pop-Out Zone */
+    .card-zone {
+      width: 280px;
+      height: 350px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     /* Popped-Out Articulation Card (Drag across to discard) */
@@ -157,12 +223,12 @@
       cursor: grab;
       z-index: 25;
       touch-action: none;
-      animation: popOutCard 0.35s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+      transition: transform 0.25s cubic-bezier(0.18, 0.89, 0.32, 1.28), opacity 0.25s ease;
     }
 
     .pop-card.dragging {
       cursor: grabbing;
-      animation: none;
+      transition: none;
     }
 
     .pop-card.discarding {
@@ -179,29 +245,35 @@
       background: #ffffff;
     }
 
-    @keyframes popOutCard {
-      0% {
-        transform: scale(0.2) translateY(40px);
-        opacity: 0;
+    @media (max-width: 700px) {
+      .stage {
+        flex-direction: column;
+        gap: 28px;
       }
-      100% {
-        transform: scale(1) translateY(0);
-        opacity: 1;
+      .gas-btn {
+        width: 180px;
+        height: 180px;
+      }
+      .card-zone,
+      .pop-card {
+        width: 230px;
+        height: 290px;
       }
     }
   </style>
 </head>
 <body>
 
-  <!-- Top-Right Dice -->
+  <!-- Top-Right Dice & Press Status -->
   <div class="dice-area">
     <div class="dice" id="dice-btn" title="Roll Dice">🎲</div>
+    <div class="press-counter" id="press-counter">請先擲骰子</div>
   </div>
 
   <!-- Simple White Stage -->
   <div class="stage" id="stage">
-    <!-- Gas Character on White Background -->
-    <div class="gas-btn" id="gas-btn" title="Press Gas!">
+    <!-- Gas Character on White Background (Locked until dice is rolled) -->
+    <div class="gas-btn locked" id="gas-btn" title="Roll the dice first!">
       <img
         src="pics/gas.png"
         alt="Gas Character"
@@ -211,6 +283,9 @@
         GAS<br />(pics/gas.png)
       </div>
     </div>
+
+    <!-- Dedicated Pop-Out Card Area (never blocks the Gas button) -->
+    <div class="card-zone" id="card-zone"></div>
   </div>
 
   <!-- Fart Audio -->
@@ -222,49 +297,39 @@
 
   <script>
     /**
-     * 16 Articulation Cards in 'pics/' folder
-     * Evenly shuffled so all 16 cards appear once per cycle before repeating.
+     * 16 Articulation Cards in 'pics/' folder.
+     * Supports card1.png..card16.png and automatically falls back to 1.png..16.png if needed.
      */
-    const ARTICULATION_CARDS = [
-      "pics/card1.png",
-      "pics/card2.png",
-      "pics/card3.png",
-      "pics/card4.png",
-      "pics/card5.png",
-      "pics/card6.png",
-      "pics/card7.png",
-      "pics/card8.png",
-      "pics/card9.png",
-      "pics/card10.png",
-      "pics/card11.png",
-      "pics/card12.png",
-      "pics/card13.png",
-      "pics/card14.png",
-      "pics/card15.png",
-      "pics/card16.png"
-    ];
+    const ARTICULATION_CARDS = Array.from({ length: 16 }, (_, i) => ({
+      index: i + 1,
+      primary: `pics/card${i + 1}.png`,
+      altNumber: `pics/${i + 1}.png`
+    }));
 
     /**
      * Dice Outcomes: Numbers 1-5 and Stop for One Round (✋ 暫停一輪)
      */
     const DICE_OUTCOMES = [
-      { display: "1", label: "" },
-      { display: "2", label: "" },
-      { display: "3", label: "" },
-      { display: "4", label: "" },
-      { display: "5", label: "" },
-      { display: "✋", label: "暫停一輪" }
+      { display: "1", count: 1, label: "" },
+      { display: "2", count: 2, label: "" },
+      { display: "3", count: 3, label: "" },
+      { display: "4", count: 4, label: "" },
+      { display: "5", count: 5, label: "" },
+      { display: "✋", count: 0, label: "暫停一輪" }
     ];
 
     const diceBtn = document.getElementById("dice-btn");
+    const pressCounter = document.getElementById("press-counter");
     const gasBtn = document.getElementById("gas-btn");
-    const stage = document.getElementById("stage");
+    const cardZone = document.getElementById("card-zone");
     const fartAudio = document.getElementById("fart-audio");
 
     let cardBag = [];
     let isRolling = false;
+    let remainingPresses = 0;
+    let stackOrder = 1;
 
-    // Fisher-Yates shuffle to guarantee all 16 words appear evenly
+    // Fisher-Yates shuffle so all 16 cards appear once per cycle before repeating
     function refillCardBag() {
       cardBag = [...ARTICULATION_CARDS];
       for (let i = cardBag.length - 1; i > 0; i--) {
@@ -280,11 +345,29 @@
       return cardBag.pop();
     }
 
+    function updateGasButtonLock() {
+      if (remainingPresses > 0 && !isRolling) {
+        gasBtn.classList.remove("locked");
+        gasBtn.title = "Press Gas!";
+        pressCounter.textContent = `剩餘按壓: ${remainingPresses}`;
+      } else {
+        gasBtn.classList.add("locked");
+        gasBtn.title = "請先擲骰子";
+      }
+    }
+
     // Roll Dice on Top Right
     diceBtn.addEventListener("click", () => {
       if (isRolling) return;
+      // Prevent rolling again while the current player still has presses left
+      if (remainingPresses > 0) return;
+
       isRolling = true;
+      clearFartCloud();
+      diceBtn.classList.remove("attention");
       diceBtn.classList.add("rolling");
+      pressCounter.textContent = "擲骰中...";
+      updateGasButtonLock();
 
       let ticks = 0;
       const interval = setInterval(() => {
@@ -295,9 +378,20 @@
         if (ticks >= 10) {
           clearInterval(interval);
           diceBtn.classList.remove("rolling");
+
           const result = DICE_OUTCOMES[Math.floor(Math.random() * DICE_OUTCOMES.length)];
           renderDiceFace(result);
           isRolling = false;
+
+          if (result.count === 0) {
+            // ✋ 暫停一輪: Cannot press Gas this round; next player rolls dice
+            remainingPresses = 0;
+            pressCounter.textContent = "暫停一輪！請下一位擲骰";
+            updateGasButtonLock();
+          } else {
+            remainingPresses = result.count;
+            updateGasButtonLock();
+          }
         }
       }, 60);
     });
@@ -310,24 +404,64 @@
       }
     }
 
-    // Press Gas Character -> Fart Sound + Pop Out Random Card
+    // Press Gas Character
     gasBtn.addEventListener("click", () => {
-      gasBtn.classList.remove("squish");
-      void gasBtn.offsetWidth; // trigger reflow
-      gasBtn.classList.add("squish");
-
-      // Play fart sound (35% chance like Gas Out, or every press if desired; plays sound/fart)
-      if (Math.random() < 0.35) {
-        playFartSound();
+      // Forbid pressing the gas button before rolling the dice
+      if (isRolling || remainingPresses <= 0) {
+        diceBtn.classList.remove("attention");
+        void diceBtn.offsetWidth;
+        diceBtn.classList.add("attention");
+        return;
       }
 
+      remainingPresses--;
+
+      // 25% chance to trigger the losing fart sound on a press
+      const isFartTurn = Math.random() < 0.25;
+
+      if (isFartTurn) {
+        // Losing turn: play fart sound, DO NOT show any picture card, lock button
+        remainingPresses = 0;
+        gasBtn.classList.remove("squish", "farted");
+        void gasBtn.offsetWidth;
+        gasBtn.classList.add("farted");
+        showFartCloud();
+        playFartSound();
+        pressCounter.textContent = "💨 放屁了！請重新擲骰";
+        updateGasButtonLock();
+        return;
+      }
+
+      // Safe press: squish animation + pop out next unique card from the 16-card cycle
+      gasBtn.classList.remove("squish", "farted");
+      void gasBtn.offsetWidth;
+      gasBtn.classList.add("squish");
+
       popOutCard();
+
+      if (remainingPresses === 0) {
+        pressCounter.textContent = "完成！請下一位擲骰";
+      }
+      updateGasButtonLock();
     });
+
+    function showFartCloud() {
+      clearFartCloud();
+      const cloud = document.createElement("div");
+      cloud.className = "fart-cloud";
+      cloud.textContent = "💨";
+      gasBtn.appendChild(cloud);
+    }
+
+    function clearFartCloud() {
+      const existing = gasBtn.querySelector(".fart-cloud");
+      if (existing) existing.remove();
+    }
 
     function playFartSound() {
       fartAudio.currentTime = 0;
       fartAudio.play().catch(() => {
-        // Fallback web audio synth if sound/fart file is missing
+        // Fallback Web Audio synth if sound/fart file is not found
         try {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           const ctx = new AudioCtx();
@@ -347,20 +481,48 @@
     }
 
     function popOutCard() {
-      const cardPath = getNextEvenCard();
+      const cardData = getNextEvenCard();
       const cardEl = document.createElement("div");
       cardEl.className = "pop-card";
+      cardEl.style.zIndex = 25 + stackOrder++;
 
-      cardEl.innerHTML = `
-        <img
-          src="${cardPath}"
-          alt="Articulation Card"
-          onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22220%22 height=%22280%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%23ffffff%22/><text x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-family=%22sans-serif%22 font-size=%2218%22 font-weight=%22bold%22 fill=%22%231e293b%22>${cardPath}</text></svg>'"
-        />
-      `;
+      // Slight random angle/offset so multiple popped cards stack visibly
+      const offsetX = (Math.random() - 0.5) * 16;
+      const offsetY = (Math.random() - 0.5) * 16;
+      const baseAngle = (Math.random() - 0.5) * 6;
+      cardEl.dataset.offsetX = offsetX;
+      cardEl.dataset.offsetY = offsetY;
+      cardEl.dataset.baseAngle = baseAngle;
 
+      // Start small, then transition to full size
+      cardEl.style.transform = "scale(0.2) translateY(40px)";
+      cardEl.style.opacity = "0";
+
+      const img = document.createElement("img");
+      img.alt = `Articulation Card ${cardData.index}`;
+      img.src = cardData.primary;
+
+      // Fallback to pics/1.png..16.png if pics/card1.png..16.png isn't found, then SVG label
+      let triedAlt = false;
+      img.onerror = () => {
+        if (!triedAlt) {
+          triedAlt = true;
+          img.src = cardData.altNumber;
+        } else {
+          img.src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="220" height="280"><rect width="100%" height="100%" fill="%23ffffff"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="bold" fill="%231e293b">Card ${cardData.index}</text></svg>`;
+        }
+      };
+
+      cardEl.appendChild(img);
       enableDragToDiscard(cardEl);
-      stage.appendChild(cardEl);
+      cardZone.appendChild(cardEl);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          cardEl.style.transform = `translate(${offsetX}px, ${offsetY}px) rotate(${baseAngle}deg) scale(1)`;
+          cardEl.style.opacity = "1";
+        });
+      });
     }
 
     // Drag Card Across to Discard
@@ -371,11 +533,16 @@
       let dx = 0;
       let dy = 0;
 
+      const offsetX = parseFloat(cardEl.dataset.offsetX || "0");
+      const offsetY = parseFloat(cardEl.dataset.offsetY || "0");
+      const baseAngle = parseFloat(cardEl.dataset.baseAngle || "0");
+
       cardEl.addEventListener("pointerdown", (e) => {
         dragging = true;
         startX = e.clientX;
         startY = e.clientY;
         cardEl.classList.add("dragging");
+        cardEl.style.zIndex = 25 + stackOrder++;
         cardEl.setPointerCapture(e.pointerId);
       });
 
@@ -383,7 +550,7 @@
         if (!dragging) return;
         dx = e.clientX - startX;
         dy = e.clientY - startY;
-        cardEl.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx * 0.05}deg)`;
+        cardEl.style.transform = `translate(${offsetX + dx}px, ${offsetY + dy}px) rotate(${baseAngle + dx * 0.05}deg)`;
       });
 
       const endDrag = () => {
@@ -392,14 +559,14 @@
         cardEl.classList.remove("dragging");
 
         const distance = Math.hypot(dx, dy);
-        if (distance > 110) {
+        if (distance > 75) {
           // Fly off and discard
           cardEl.classList.add("discarding");
-          cardEl.style.transform = `translate(${dx * 2.2}px, ${dy * 2.2}px) rotate(${dx * 0.12}deg) scale(0.7)`;
+          cardEl.style.transform = `translate(${dx * 2.4}px, ${dy * 2.4}px) rotate(${dx * 0.14}deg) scale(0.65)`;
           setTimeout(() => cardEl.remove(), 300);
         } else {
-          // Snap back to center
-          cardEl.style.transform = "translate(0px, 0px) rotate(0deg)";
+          // Snap back to card zone
+          cardEl.style.transform = `translate(${offsetX}px, ${offsetY}px) rotate(${baseAngle}deg) scale(1)`;
         }
         dx = 0;
         dy = 0;
@@ -410,6 +577,7 @@
     }
 
     refillCardBag();
+    updateGasButtonLock();
   </script>
 </body>
 </html>
