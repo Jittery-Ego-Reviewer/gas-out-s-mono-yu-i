@@ -1,3 +1,23 @@
+1. Required Folder Structure
+
+Place your index.html file in a main project folder alongside your pics and sound folders:
+
+gas-out-game/
+├── index.html
+├── pics/
+│   ├── gas.png          <-- Gas character (on white background)
+│   ├── card1.png        <-- Articulation card 1 (or 1.png)
+│   ├── card2.png        <-- Articulation card 2 (or 2.png)
+│   ├── ...
+│   └── card16.png       <-- Articulation card 16 (or 16.png)
+└── sound/
+    └── fart.mp3         <-- Farting sound file (supports .mp3, .wav, or .ogg)
+
+
+2. Complete Game Code (index.html)
+
+Save the code below as index.html and open it in any web browser:
+
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
@@ -319,15 +339,11 @@
     ];
 
     /**
-     * Fart Timer Intervals:
-     * Randomly selects 40 seconds, 1 minute (60s), 1.5 minutes (90s), or 2 minutes (120s) into the game.
+     * Fart Press Range:
+     * Randomly triggers between the 8th and 30th press (inclusive).
      */
-    const FART_DURATION_OPTIONS_MS = [
-      40 * 1000,  // 40 seconds
-      60 * 1000,  // 1 minute
-      90 * 1000,  // 1.5 minutes
-      120 * 1000  // 2 minutes
-    ];
+    const MIN_FART_PRESSES = 8;
+    const MAX_FART_PRESSES = 30;
 
     const diceBtn = document.getElementById("dice-btn");
     const pressCounter = document.getElementById("press-counter");
@@ -340,14 +356,17 @@
     let remainingPresses = 0;
     let stackOrder = 1;
 
-    // Timer state for fart trigger
-    let gameStartTime = null;
-    let targetFartDelayMs = 0;
+    // Press counter state for fart trigger (resets after each fart)
+    let currentRoundPressCount = 0;
+    let targetFartPressNumber = getRandomFartPressTarget();
 
-    function startNewFartRoundTimer() {
-      gameStartTime = Date.now();
-      const randomIndex = Math.floor(Math.random() * FART_DURATION_OPTIONS_MS.length);
-      targetFartDelayMs = FART_DURATION_OPTIONS_MS[randomIndex];
+    function getRandomFartPressTarget() {
+      return Math.floor(Math.random() * (MAX_FART_PRESSES - MIN_FART_PRESSES + 1)) + MIN_FART_PRESSES;
+    }
+
+    function resetFartPressTarget() {
+      currentRoundPressCount = 0;
+      targetFartPressNumber = getRandomFartPressTarget();
     }
 
     // Fisher-Yates shuffle so all 16 cards appear once per cycle before repeating
@@ -382,11 +401,6 @@
       if (isRolling) return;
       // Prevent rolling again while the current player still has presses left
       if (remainingPresses > 0) return;
-
-      // Start the game clock on the first dice roll of a round
-      if (gameStartTime === null) {
-        startNewFartRoundTimer();
-      }
 
       isRolling = true;
       clearFartCloud();
@@ -440,20 +454,16 @@
         return;
       }
 
-      if (gameStartTime === null) {
-        startNewFartRoundTimer();
-      }
-
       remainingPresses--;
+      currentRoundPressCount++;
 
-      // Check if elapsed game time has reached the chosen threshold (40s / 60s / 90s / 120s)
-      const elapsedMs = Date.now() - gameStartTime;
-      const isFartTurn = elapsedMs >= targetFartDelayMs;
+      // Check if current press count reached the random target (between 8th and 30th press)
+      const isFartTurn = currentRoundPressCount >= targetFartPressNumber;
 
       if (isFartTurn) {
-        // Losing turn: play fart sound, DO NOT show any picture card, lock button, and reset round timer for the next game
+        // Losing turn: play fart sound, DO NOT show any picture card, lock button, and pick a new random 8-30 target
         remainingPresses = 0;
-        gameStartTime = null;
+        resetFartPressTarget();
         gasBtn.classList.remove("squish", "farted");
         void gasBtn.offsetWidth;
         gasBtn.classList.add("farted");
@@ -541,7 +551,7 @@
           triedAlt = true;
           img.src = cardData.altNumber;
         } else {
-          img.src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.orgTime/2000/svg" width="220" height="280"><rect width="100%" height="100%" fill="%23ffffff"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="bold" fill="%231e293b">Card ${cardData.index}</text></svg>`;
+          img.src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="220" height="280"><rect width="100%" height="100%" fill="%23ffffff"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="bold" fill="%231e293b">Card ${cardData.index}</text></svg>`;
         }
       };
 
