@@ -7,13 +7,11 @@
   <style>
     :root {
       --bg-color: #ffffff;
-      --text-color: #222222;
-      --muted-text: #666666;
+      --text-color: #1e293b;
+      --muted-text: #64748b;
       --border-color: #e2e8f0;
       --accent-color: #10b981;
-      --accent-hover: #059669;
-      --card-back: #3b82f6;
-      --shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+      --shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
     }
 
     * {
@@ -21,6 +19,7 @@
       margin: 0;
       padding: 0;
       user-select: none;
+      -webkit-user-select: none;
     }
 
     body {
@@ -30,7 +29,7 @@
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      overflow-x: hidden;
+      overflow: hidden;
     }
 
     /* Top Bar & Top-Right Dice Corner */
@@ -38,11 +37,9 @@
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      padding: 24px 32px;
+      padding: 20px 32px;
       border-bottom: 1px solid var(--border-color);
       background: #ffffff;
-      position: sticky;
-      top: 0;
       z-index: 20;
     }
 
@@ -59,7 +56,7 @@
     }
 
     .status-banner {
-      margin-top: 12px;
+      margin-top: 10px;
       display: inline-block;
       padding: 8px 16px;
       border-radius: 999px;
@@ -75,14 +72,14 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .dice {
       width: 76px;
       height: 76px;
       background: #ffffff;
-      border: 2px solid #1e293b;
+      border: 2.5px solid #1e293b;
       border-radius: 16px;
       box-shadow: var(--shadow);
       display: flex;
@@ -104,7 +101,7 @@
     }
 
     .dice.rolling {
-      animation: rollShake 0.5s ease-in-out infinite;
+      animation: rollShake 0.45s ease-in-out infinite;
     }
 
     @keyframes rollShake {
@@ -124,14 +121,13 @@
     /* Main Play Area */
     main {
       flex: 1;
-      padding: 32px;
-      max-width: 1200px;
+      padding: 24px 32px;
+      max-width: 1100px;
       width: 100%;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 24px;
-      position: relative;
+      gap: 20px;
     }
 
     .controls-bar {
@@ -142,10 +138,20 @@
       gap: 12px;
     }
 
+    .badges-group {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
     .counter-badge {
-      font-size: 1rem;
+      font-size: 0.95rem;
       font-weight: 600;
       color: var(--text-color);
+      background: #f8fafc;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
     }
 
     .counter-badge span {
@@ -158,7 +164,7 @@
     }
 
     .reset-btn {
-      padding: 10px 18px;
+      padding: 9px 18px;
       border: 1px solid var(--border-color);
       background: #ffffff;
       border-radius: 10px;
@@ -171,102 +177,225 @@
       background: #f1f5f9;
     }
 
-    /* Card Grid */
-    .cards-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-      gap: 22px;
-      perspective: 1000px;
-    }
-
-    .card-slot {
-      height: 230px;
+    /* Stacked Deck & Discard Board */
+    .table-area {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 90px;
       position: relative;
+      min-height: 380px;
     }
 
-    .card {
+    .pile-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .pile-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--muted-text);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .deck-slot,
+    .discard-slot {
+      width: 240px;
+      height: 320px;
+      border-radius: 20px;
+      position: relative;
+      perspective: 1200px;
+    }
+
+    /* Visual 3D Stack Layers behind Draw Deck */
+    .deck-slot::before,
+    .deck-slot::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      background: #f1f5f9;
+      border: 2px solid #cbd5e1;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .deck-slot::before {
+      transform: translate(8px, 8px);
+      z-index: 1;
+    }
+
+    .deck-slot::after {
+      transform: translate(4px, 4px);
+      z-index: 2;
+    }
+
+    /* Discard Drop Zone */
+    .discard-slot {
+      border: 3px dashed #cbd5e1;
+      background: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      color: #94a3b8;
+      font-weight: 600;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+    }
+
+    .discard-slot.drag-over {
+      border-color: var(--accent-color);
+      background: #ecfdf5;
+      color: #059669;
+      transform: scale(1.04);
+    }
+
+    .drag-arrow {
+      font-size: 2.2rem;
+      color: #cbd5e1;
+      font-weight: 800;
+      user-select: none;
+    }
+
+    /* Active Draggable Top Card */
+    .active-card {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 10;
+      transform-style: preserve-3d;
+      cursor: pointer;
+      touch-action: none;
+      transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .active-card.dragging {
+      transition: none !important;
+      cursor: grabbing;
+      z-index: 30;
+    }
+
+    .card-inner {
       width: 100%;
       height: 100%;
       position: relative;
       transform-style: preserve-3d;
-      transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1), opacity 0.5s ease;
-      cursor: pointer;
+      transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1);
     }
 
-    .card.flipped {
+    .active-card.flipped .card-inner {
       transform: rotateY(180deg);
-    }
-
-    .card.discarded {
-      animation: discardFlyOut 0.75s cubic-bezier(0.36, 0, 0.66, -0.56) forwards;
-      pointer-events: none;
-    }
-
-    @keyframes discardFlyOut {
-      0% {
-        transform: rotateY(180deg) scale(1) translateY(0);
-        opacity: 1;
-      }
-      40% {
-        transform: rotateY(180deg) scale(1.08) translateY(-15px) rotateZ(5deg);
-        opacity: 1;
-      }
-      100% {
-        transform: rotateY(180deg) scale(0.3) translateY(-180px) rotateZ(25deg);
-        opacity: 0;
-      }
     }
 
     .card-face {
       position: absolute;
-      width: 100%;
-      height: 100%;
+      inset: 0;
       backface-visibility: hidden;
-      border-radius: 16px;
+      border-radius: 20px;
       box-shadow: var(--shadow);
       border: 2px solid var(--border-color);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      overflow: hidden;
       background: #ffffff;
+      overflow: hidden;
     }
 
     /* Card Back */
     .card-back {
       background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
       color: #334155;
-      font-weight: 700;
-      font-size: 1.1rem;
+      padding: 20px;
+      text-align: center;
     }
 
-    .card-back::after {
-      content: "?";
-      font-size: 3rem;
+    .card-back-icon {
+      font-size: 3.5rem;
       font-weight: 800;
-      color: #94a3b8;
+      color: #64748b;
+      margin-bottom: 8px;
     }
 
-    /* Card Front (Articulation Image) */
+    .card-back-hint {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    /* Card Front (Articulation Word Image) */
     .card-front {
       transform: rotateY(180deg);
-      padding: 12px;
+      padding: 16px;
       text-align: center;
+      cursor: grab;
     }
 
     .card-front img {
       max-width: 100%;
-      max-height: 155px;
+      max-height: 210px;
       object-fit: contain;
-      border-radius: 8px;
+      border-radius: 10px;
+      pointer-events: none;
     }
 
-    .card-front .card-caption {
+    .card-caption {
+      margin-top: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-color);
+    }
+
+    .drag-hint {
+      margin-top: 4px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--accent-color);
+    }
+
+    /* Discarded Card Ghost inside Discard Pile */
+    .discarded-preview {
+      position: absolute;
+      inset: 10px;
+      border-radius: 16px;
+      background: #ffffff;
+      border: 2px solid var(--border-color);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      pointer-events: none;
+      animation: settleIn 0.25s ease-out;
+    }
+
+    .discarded-preview img {
+      max-width: 100%;
+      max-height: 190px;
+      object-fit: contain;
+      border-radius: 8px;
+      opacity: 0.85;
+    }
+
+    .discarded-preview span {
       margin-top: 8px;
       font-size: 0.85rem;
       font-weight: 600;
       color: var(--muted-text);
+    }
+
+    @keyframes settleIn {
+      from { transform: scale(1.08) rotate(4deg); opacity: 0.6; }
+      to { transform: scale(1) rotate(-2deg); opacity: 1; }
     }
 
     /* Random Gas Out Character Popup */
@@ -277,7 +406,6 @@
       cursor: pointer;
       z-index: 50;
       display: none;
-      transition: transform 0.2s ease;
       filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.18));
     }
 
@@ -306,7 +434,7 @@
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 1.2rem;
+      font-size: 1.1rem;
       border: 4px solid #4d7c0f;
       text-align: center;
       padding: 10px;
@@ -330,8 +458,8 @@
   <header>
     <div class="game-title">
       <h1>Gas Out! Articulation</h1>
-      <p>Roll the dice in the top right corner, then flip and practice that many articulation cards!</p>
-      <div class="status-banner" id="status-text">Click the dice to start your turn!</div>
+      <p>Roll the dice (top right), click the deck to flip a card, and drag it to the discard pile!</p>
+      <div class="status-banner" id="status-text">Click the dice in the top right corner to start your turn!</div>
     </div>
 
     <!-- Top-Right Dice Roller -->
@@ -343,13 +471,34 @@
 
   <main>
     <div class="controls-bar">
-      <div class="counter-badge">
-        Cards left to flip &amp; discard this turn: <span id="flips-remaining">0</span>
+      <div class="badges-group">
+        <div class="counter-badge">
+          Cards left this turn: <span id="flips-remaining">0</span>
+        </div>
+        <div class="counter-badge">
+          Cards left in 16-card cycle: <span id="cycle-remaining">16</span>
+        </div>
       </div>
-      <button class="reset-btn" id="reset-btn">Reset Deck</button>
+      <button class="reset-btn" id="reset-btn">Reset Game</button>
     </div>
 
-    <div class="cards-grid" id="cards-grid"></div>
+    <div class="table-area">
+      <!-- Stacked Draw Deck -->
+      <div class="pile-column">
+        <span class="pile-title">Draw Deck</span>
+        <div class="deck-slot" id="deck-slot"></div>
+      </div>
+
+      <div class="drag-arrow">➔</div>
+
+      <!-- Discard Drop Target -->
+      <div class="pile-column">
+        <span class="pile-title">Discard Pile</span>
+        <div class="discard-slot" id="discard-slot">
+          <span id="discard-placeholder">Flip the card &amp; drag it here to discard</span>
+        </div>
+      </div>
+    </div>
   </main>
 
   <!-- Randomly Appearing Gas Out Character -->
@@ -373,8 +522,9 @@
 
   <script>
     /**
-     * ARTICULATION CARDS CONFIGURATION
-     * Add or rename the image files stored inside your 'pics/' folder here.
+     * 16 ARTICULATION CARDS CONFIGURATION
+     * Stored in the 'pics/' folder alongside 'gas.png'.
+     * Using an even shuffle-bag cycle guarantees all 16 cards appear equally.
      */
     const ARTICULATION_CARDS = [
       { file: "pics/card1.png", label: "Card 1" },
@@ -388,26 +538,31 @@
       { file: "pics/card9.png", label: "Card 9" },
       { file: "pics/card10.png", label: "Card 10" },
       { file: "pics/card11.png", label: "Card 11" },
-      { file: "pics/card12.png", label: "Card 12" }
+      { file: "pics/card12.png", label: "Card 12" },
+      { file: "pics/card13.png", label: "Card 13" },
+      { file: "pics/card14.png", label: "Card 14" },
+      { file: "pics/card15.png", label: "Card 15" },
+      { file: "pics/card16.png", label: "Card 16" }
     ];
 
     const diceBtn = document.getElementById("dice-btn");
     const statusText = document.getElementById("status-text");
     const flipsRemainingEl = document.getElementById("flips-remaining");
-    const cardsGrid = document.getElementById("cards-grid");
+    const cycleRemainingEl = document.getElementById("cycle-remaining");
+    const deckSlot = document.getElementById("deck-slot");
+    const discardSlot = document.getElementById("discard-slot");
     const resetBtn = document.getElementById("reset-btn");
     const gasCharacter = document.getElementById("gas-character");
     const fartAudio = document.getElementById("fart-audio");
 
+    let deckQueue = [];
     let flipsRemaining = 0;
     let isRolling = false;
-    let isAnimatingCard = false;
-    let remainingDeckCount = 0;
     let gasTimer = null;
 
-    // Shuffle helper
-    function shuffle(array) {
-      const copy = [...array];
+    // Unbiased Fisher-Yates shuffle so all 16 words appear once before any word repeats
+    function createEvenShuffleBag() {
+      const copy = [...ARTICULATION_CARDS];
       for (let i = copy.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [copy[i], copy[j]] = [copy[j], copy[i]];
@@ -415,56 +570,156 @@
       return copy;
     }
 
-    // Build / Reset the card grid
-    function initGame() {
-      flipsRemaining = 0;
-      isRolling = false;
-      isAnimatingCard = false;
-      flipsRemainingEl.textContent = "0";
-      diceBtn.textContent = "🎲";
-      statusText.textContent = "Click the dice in the top right corner to roll!";
-      cardsGrid.innerHTML = "";
+    function drawNextCardData() {
+      if (deckQueue.length === 0) {
+        deckQueue = createEvenShuffleBag();
+      }
+      const nextCard = deckQueue.pop();
+      cycleRemainingEl.textContent = deckQueue.length + 1;
+      return nextCard;
+    }
 
-      const shuffled = shuffle(ARTICULATION_CARDS);
-      remainingDeckCount = shuffled.length;
+    function spawnTopCard() {
+      deckSlot.innerHTML = "";
+      const cardData = drawNextCardData();
 
-      shuffled.forEach((cardData, index) => {
-        const slot = document.createElement("div");
-        slot.className = "card-slot";
+      const cardEl = document.createElement("div");
+      cardEl.className = "active-card";
 
-        const card = document.createElement("div");
-        card.className = "card";
-        card.dataset.index = index;
-
-        card.innerHTML = `
-          <div class="card-face card-back"></div>
+      cardEl.innerHTML = `
+        <div class="card-inner">
+          <div class="card-face card-back">
+            <div class="card-back-icon">?</div>
+            <div class="card-back-hint">Click to Flip</div>
+          </div>
           <div class="card-face card-front">
             <img
               src="${cardData.file}"
               alt="${cardData.label}"
-              onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22140%22 height=%22140%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%23f1f5f9%22 rx=%2212%22/><text x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-family=%22sans-serif%22 font-size=%2213%22 fill=%22%23475569%22>${cardData.file}</text></svg>'"
+              onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22180%22 height=%22180%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%23f1f5f9%22 rx=%2214%22/><text x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-family=%22sans-serif%22 font-size=%2214%22 fill=%22%23475569%22>${cardData.file}</text></svg>'"
             />
             <div class="card-caption">${cardData.label}</div>
+            <div class="drag-hint">Drag across to Discard ➔</div>
           </div>
-        `;
+        </div>
+      `;
 
-        card.addEventListener("click", () => handleCardClick(card));
-        slot.appendChild(card);
-        cardsGrid.appendChild(slot);
+      setupCardInteractions(cardEl, cardData);
+      deckSlot.appendChild(cardEl);
+    }
+
+    function setupCardInteractions(cardEl, cardData) {
+      let isDragging = false;
+      let startX = 0;
+      let startY = 0;
+      let currentX = 0;
+      let currentY = 0;
+
+      // Click to flip the top card if the dice has been rolled
+      cardEl.addEventListener("click", () => {
+        if (isRolling) return;
+        if (cardEl.classList.contains("flipped")) return;
+
+        if (flipsRemaining <= 0) {
+          statusText.textContent = "Roll the dice in the top right corner first!";
+          return;
+        }
+
+        cardEl.classList.add("flipped");
+        statusText.textContent = "Say the word out loud, then drag the card to the Discard Pile!";
       });
 
-      scheduleRandomGasCharacter();
+      // Pointer Down for dragging a flipped card
+      cardEl.addEventListener("pointerdown", (e) => {
+        if (!cardEl.classList.contains("flipped")) return;
+        isDragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        cardEl.classList.add("dragging");
+        cardEl.setPointerCapture(e.pointerId);
+      });
+
+      cardEl.addEventListener("pointermove", (e) => {
+        if (!isDragging) return;
+        currentX = e.clientX - startX;
+        currentY = e.clientY - startY;
+        const rotateDeg = currentX * 0.05;
+        cardEl.style.transform = `translate(${currentX}px, ${currentY}px) rotate(${rotateDeg}deg)`;
+
+        if (isOverDiscardPile(cardEl)) {
+          discardSlot.classList.add("drag-over");
+        } else {
+          discardSlot.classList.remove("drag-over");
+        }
+      });
+
+      const endDrag = () => {
+        if (!isDragging) return;
+        isDragging = false;
+        cardEl.classList.remove("dragging");
+        discardSlot.classList.remove("drag-over");
+
+        if (isOverDiscardPile(cardEl) || currentX > 160) {
+          completeCardDiscard(cardData);
+        } else {
+          // Snap smoothly back to deck
+          cardEl.style.transform = "translate(0px, 0px) rotate(0deg)";
+        }
+        currentX = 0;
+        currentY = 0;
+      };
+
+      cardEl.addEventListener("pointerup", endDrag);
+      cardEl.addEventListener("pointercancel", endDrag);
+    }
+
+    function isOverDiscardPile(cardEl) {
+      const cardRect = cardEl.getBoundingClientRect();
+      const discardRect = discardSlot.getBoundingClientRect();
+      const cardCenterX = cardRect.left + cardRect.width / 2;
+      const cardCenterY = cardRect.top + cardRect.height / 2;
+
+      return (
+        cardCenterX >= discardRect.left - 30 &&
+        cardCenterX <= discardRect.right + 30 &&
+        cardCenterY >= discardRect.top - 30 &&
+        cardCenterY <= discardRect.bottom + 30
+      );
+    }
+
+    function completeCardDiscard(cardData) {
+      // Render discarded card inside the Discard Pile
+      discardSlot.innerHTML = `
+        <div class="discarded-preview">
+          <img
+            src="${cardData.file}"
+            alt="${cardData.label}"
+            onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22160%22 height=%22160%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%23f1f5f9%22 rx=%2212%22/><text x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-family=%22sans-serif%22 font-size=%2213%22 fill=%22%23475569%22>${cardData.file}</text></svg>'"
+          />
+          <span>${cardData.label}</span>
+        </div>
+      `;
+
+      flipsRemaining = Math.max(0, flipsRemaining - 1);
+      flipsRemainingEl.textContent = flipsRemaining;
+
+      const cycleFinished = deckQueue.length === 0;
+      spawnTopCard();
+
+      if (flipsRemaining > 0) {
+        statusText.textContent = cycleFinished
+          ? `All 16 cards practiced! Deck reshuffled evenly. Flip & drag ${flipsRemaining} more card(s).`
+          : `Great job! Click the deck to flip and drag ${flipsRemaining} more card(s).`;
+      } else {
+        statusText.textContent = "Turn complete! Roll the dice in the top right corner for the next turn.";
+      }
     }
 
     // Roll the Dice
     diceBtn.addEventListener("click", () => {
       if (isRolling) return;
-      if (remainingDeckCount === 0) {
-        statusText.textContent = "All cards have been discarded! Click 'Reset Deck' to play again.";
-        return;
-      }
       if (flipsRemaining > 0) {
-        statusText.textContent = `Please finish flipping ${flipsRemaining} more card(s) before rolling again!`;
+        statusText.textContent = `Please finish flipping and dragging ${flipsRemaining} more card(s) first!`;
         return;
       }
 
@@ -474,8 +729,7 @@
 
       let ticks = 0;
       const rollInterval = setInterval(() => {
-        const tempFace = Math.floor(Math.random() * 6) + 1;
-        diceBtn.textContent = tempFace;
+        diceBtn.textContent = Math.floor(Math.random() * 6) + 1;
         ticks++;
 
         if (ticks >= 10) {
@@ -483,12 +737,12 @@
           diceBtn.classList.remove("rolling");
           const finalRoll = Math.floor(Math.random() * 6) + 1;
           diceBtn.textContent = finalRoll;
-          flipsRemaining = Math.min(finalRoll, remainingDeckCount);
+          flipsRemaining = finalRoll;
           flipsRemainingEl.textContent = flipsRemaining;
-          statusText.textContent = `You rolled a ${finalRoll}! Flip and discard ${flipsRemaining} card(s).`;
+          statusText.textContent = `You rolled a ${finalRoll}! Click the deck to flip a card, then drag it to discard (${flipsRemaining} left).`;
           isRolling = false;
 
-          // Chance to trigger Gas Character right after rolling
+          // 45% chance for the Gas Out character to pop up right after rolling
           if (Math.random() < 0.45) {
             showGasCharacter();
           }
@@ -496,39 +750,7 @@
       }, 60);
     });
 
-    // Flip and Discard Card with Animation
-    function handleCardClick(card) {
-      if (isRolling || isAnimatingCard) return;
-      if (card.classList.contains("flipped") || card.classList.contains("discarded")) return;
-
-      if (flipsRemaining <= 0) {
-        statusText.textContent = "Roll the dice in the top right corner first!";
-        return;
-      }
-
-      isAnimatingCard = true;
-      card.classList.add("flipped");
-      statusText.textContent = "Practice the articulation word! Discarding soon...";
-
-      // Keep the flipped articulation card visible briefly so the player can say the word, then animate discard
-      setTimeout(() => {
-        card.classList.add("discarded");
-        flipsRemaining--;
-        remainingDeckCount--;
-        flipsRemainingEl.textContent = flipsRemaining;
-        isAnimatingCard = false;
-
-        if (remainingDeckCount === 0) {
-          statusText.textContent = "🎉 All cards cleared! Click 'Reset Deck' to play again.";
-        } else if (flipsRemaining > 0) {
-          statusText.textContent = `Great job! Flip ${flipsRemaining} more card(s).`;
-        } else {
-          statusText.textContent = "Turn complete! Roll the dice in the top right corner for the next turn.";
-        }
-      }, 1400);
-    }
-
-    // Randomly Show the 'gas.png' Character
+    // Randomly Show the 'pics/gas.png' Character
     function showGasCharacter() {
       if (gasCharacter.classList.contains("visible")) return;
 
@@ -544,7 +766,6 @@
       gasCharacter.classList.remove("pressed");
       gasCharacter.classList.add("visible");
 
-      // Hide automatically after a few seconds if not clicked
       setTimeout(() => {
         if (gasCharacter.classList.contains("visible") && !gasCharacter.classList.contains("pressed")) {
           gasCharacter.classList.remove("visible");
@@ -554,7 +775,7 @@
 
     function scheduleRandomGasCharacter() {
       if (gasTimer) clearTimeout(gasTimer);
-      const nextDelay = Math.floor(Math.random() * 8000) + 6000; // Every 6–14 seconds
+      const nextDelay = Math.floor(Math.random() * 8000) + 6000;
       gasTimer = setTimeout(() => {
         showGasCharacter();
         scheduleRandomGasCharacter();
@@ -566,10 +787,8 @@
       gasCharacter.classList.add("pressed");
       statusText.textContent = "💨 GAS OUT! Pffft!";
 
-      // Play sound/fart.mp3 (or .wav)
       fartAudio.currentTime = 0;
       fartAudio.play().catch(() => {
-        // Fallback Web Audio API synthesized fart sound if 'sound/fart' file isn't found yet
         playFallbackFartSound();
       });
 
@@ -578,7 +797,7 @@
       }, 550);
     });
 
-    // Synthesized fallback sound in case the local audio file is missing during testing
+    // Synthesized fallback sound in case 'sound/fart' isn't loaded yet
     function playFallbackFartSound() {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -599,9 +818,19 @@
       }
     }
 
-    resetBtn.addEventListener("click", initGame);
+    function initGame() {
+      flipsRemaining = 0;
+      isRolling = false;
+      flipsRemainingEl.textContent = "0";
+      diceBtn.textContent = "🎲";
+      discardSlot.innerHTML = `<span id="discard-placeholder">Flip the card &amp; drag it here to discard</span>`;
+      statusText.textContent = "Click the dice in the top right corner to roll!";
+      deckQueue = createEvenShuffleBag();
+      spawnTopCard();
+      scheduleRandomGasCharacter();
+    }
 
-    // Start the game on page load
+    resetBtn.addEventListener("click", initGame);
     initGame();
   </script>
 </body>
