@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gas Out Articulation Game</title>
+  <style>
+    :root {
+      --bg-color: #ffffff;
+      --text-color: #222222;
+      --muted-text: #666666;
+      --border-color: #e2e8f0;
+      --accent-color: #10b981;
+      --accent-hover: #059669;
+      --card-back: #3b82f6;
+      --shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Top Bar & Top-Right Dice Corner */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 24px 32px;
+      border-bottom: 1px solid var(--border-color);
+      background: #ffffff;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .game-title h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .game-title p {
+      font-size: 0.95rem;
+      color: var(--muted-text);
+      margin-top: 4px;
+    }
+
+    .status-banner {
+      margin-top: 12px;
+      display: inline-block;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: #0f172a;
+    }
+
+    /* Dice Roller Widget in Top Right */
+    .dice-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dice {
+      width: 76px;
+      height: 76px;
+      background: #ffffff;
+      border: 2px solid #1e293b;
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.25rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .dice:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+    }
+
+    .dice:active {
+      transform: scale(0.95);
+    }
+
+    .dice.rolling {
+      animation: rollShake 0.5s ease-in-out infinite;
+    }
+
+    @keyframes rollShake {
+      0% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-15deg) scale(1.08); }
+      50% { transform: rotate(15deg) scale(1.08); }
+      75% { transform: rotate(-10deg) scale(1.04); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+
+    .dice-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted-text);
+    }
+
+    /* Main Play Area */
+    main {
+      flex: 1;
+      padding: 32px;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      position: relative;
+    }
+
+    .controls-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .counter-badge {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-color);
+    }
+
+    .counter-badge span {
+      display: inline-block;
+      background: var(--accent-color);
+      color: #ffffff;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-left: 6px;
+    }
+
+    .reset-btn {
+      padding: 10px 18px;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .reset-btn:hover {
+      background: #f1f5f9;
+    }
+
+    /* Card Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 22px;
+      perspective: 1000px;
+    }
+
+    .card-slot {
+      height: 230px;
+      position: relative;
+    }
+
+    .card {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1), opacity 0.5s ease;
+      cursor: pointer;
+    }
+
+    .card.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card.discarded {
+      animation: discardFlyOut 0.75s cubic-bezier(0.36, 0, 0.66, -0.56) forwards;
+      pointer-events: none;
+    }
+
+    @keyframes discardFlyOut {
+      0% {
+        transform: rotateY(180deg) scale(1) translateY(0);
+        opacity: 1;
+      }
+      40% {
+        transform: rotateY(180deg) scale(1.08) translateY(-15px) rotateZ(5deg);
+        opacity: 1;
+      }
+      100% {
+        transform: rotateY(180deg) scale(0.3) translateY(-180px) rotateZ(25deg);
+        opacity: 0;
+      }
+    }
+
+    .card-face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      border: 2px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    /* Card Back */
+    .card-back {
+      background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+      color: #334155;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+
+    .card-back::after {
+      content: "?";
+      font-size: 3rem;
+      font-weight: 800;
+      color: #94a3b8;
+    }
+
+    /* Card Front (Articulation Image) */
+    .card-front {
+      transform: rotateY(180deg);
+      padding: 12px;
+      text-align: center;
+    }
+
+    .card-front img {
+      max-width: 100%;
+      max-height: 155px;
+      object-fit: contain;
+      border-radius: 8px;
+    }
+
+    .card-front .card-caption {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted-text);
+    }
+
+    /* Random Gas Out Character Popup */
+    #gas-character {
+      position: fixed;
+      width: 150px;
+      height: 150px;
+      cursor: pointer;
+      z-index: 50;
+      display: none;
+      transition: transform 0.2s ease;
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.18));
+    }
+
+    #gas-character.visible {
+      display: block;
+      animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    #gas-character.pressed {
+      animation: gasSquish 0.55s ease forwards;
+    }
+
+    #gas-character img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .gas-fallback-badge {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #84cc16;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.2rem;
+      border: 4px solid #4d7c0f;
+      text-align: center;
+      padding: 10px;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0) rotate(-15deg); opacity: 0; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    @keyframes gasSquish {
+      0% { transform: scale(1); }
+      30% { transform: scale(1.25, 0.75) rotate(8deg); }
+      60% { transform: scale(0.85, 1.15) rotate(-8deg); }
+      100% { transform: scale(0); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="game-title">
+      <h1>Gas Out! Articulation</h1>
+      <p>Roll the dice in the top right corner, then flip and practice that many articulation cards!</p>
+      <div class="status-banner" id="status-text">Click the dice to start your turn!</div>
+    </div>
+
+    <!-- Top-Right Dice Roller -->
+    <div class="dice-container">
+      <div class="dice" id="dice-btn" title="Roll Dice">🎲</div>
+      <span class="dice-label">Click to Roll</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="controls-bar">
+      <div class="counter-badge">
+        Cards left to flip &amp; discard this turn: <span id="flips-remaining">0</span>
+      </div>
+      <button class="reset-btn" id="reset-btn">Reset Deck</button>
+    </div>
+
+    <div class="cards-grid" id="cards-grid"></div>
+  </main>
+
+  <!-- Randomly Appearing Gas Out Character -->
+  <div id="gas-character" title="Press me!">
+    <img
+      src="pics/gas.png"
+      alt="Gas Out Character"
+      onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+    />
+    <div class="gas-fallback-badge" style="display: none;">
+      GAS!<br />(pics/gas.png)
+    </div>
+  </div>
+
+  <!-- Audio Element for Fart Sound -->
+  <audio id="fart-audio" preload="auto">
+    <source src="sound/fart.mp3" type="audio/mpeg" />
+    <source src="sound/fart.wav" type="audio/wav" />
+    <source src="sound/fart.ogg" type="audio/ogg" />
+  </audio>
+
+  <script>
+    /**
+     * ARTICULATION CARDS CONFIGURATION
+     * Add or rename the image files stored inside your 'pics/' folder here.
+     */
+    const ARTICULATION_CARDS = [
+      { file: "pics/card1.png", label: "Card 1" },
+      { file: "pics/card2.png", label: "Card 2" },
+      { file: "pics/card3.png", label: "Card 3" },
+      { file: "pics/card4.png", label: "Card 4" },
+      { file: "pics/card5.png", label: "Card 5" },
+      { file: "pics/card6.png", label: "Card 6" },
+      { file: "pics/card7.png", label: "Card 7" },
+      { file: "pics/card8.png", label: "Card 8" },
+      { file: "pics/card9.png", label: "Card 9" },
+      { file: "pics/card10.png", label: "Card 10" },
+      { file: "pics/card11.png", label: "Card 11" },
+      { file: "pics/card12.png", label: "Card 12" }
+    ];
+
+    const diceBtn = document.getElementById("dice-btn");
+    const statusText = document.getElementById("status-text");
+    const flipsRemainingEl = document.getElementById("flips-remaining");
+    const cardsGrid = document.getElementById("cards-grid");
+    const resetBtn = document.getElementById("reset-btn");
+    const gasCharacter = document.getElementById("gas-character");
+    const fartAudio = document.getElementById("fart-audio");
+
+    let flipsRemaining = 0;
+    let isRolling = false;
+    let isAnimatingCard = false;
+    let remainingDeckCount = 0;
+    let gasTimer = null;
+
+    // Shuffle helper
+    function shuffle(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // Build / Reset the card grid
+    function initGame() {
+      flipsRemaining = 0;
+      isRolling = false;
+      isAnimatingCard = false;
+      flipsRemainingEl.textContent = "0";
+      diceBtn.textContent = "🎲";
+      statusText.textContent = "Click the dice in the top right corner to roll!";
+      cardsGrid.innerHTML = "";
+
+      const shuffled = shuffle(ARTICULATION_CARDS);
+      remainingDeckCount = shuffled.length;
+
+      shuffled.forEach((cardData, index) => {
+        const slot = document.createElement("div");
+        slot.className = "card-slot";
+
+        const card = document.createElement("div");
+        card.className = "card";
+        card.dataset.index = index;
+
+        card.innerHTML = `
+          <div class="card-face card-back"></div>
+          <div class="card-face card-front">
+            <img
+              src="${cardData.file}"
+              alt="${cardData.label}"
+              onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22140%22 height=%22140%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%23f1f5f9%22 rx=%2212%22/><text x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-family=%22sans-serif%22 font-size=%2213%22 fill=%22%23475569%22>${cardData.file}</text></svg>'"
+            />
+            <div class="card-caption">${cardData.label}</div>
+          </div>
+        `;
+
+        card.addEventListener("click", () => handleCardClick(card));
+        slot.appendChild(card);
+        cardsGrid.appendChild(slot);
+      });
+
+      scheduleRandomGasCharacter();
+    }
+
+    // Roll the Dice
+    diceBtn.addEventListener("click", () => {
+      if (isRolling) return;
+      if (remainingDeckCount === 0) {
+        statusText.textContent = "All cards have been discarded! Click 'Reset Deck' to play again.";
+        return;
+      }
+      if (flipsRemaining > 0) {
+        statusText.textContent = `Please finish flipping ${flipsRemaining} more card(s) before rolling again!`;
+        return;
+      }
+
+      isRolling = true;
+      diceBtn.classList.add("rolling");
+      statusText.textContent = "Rolling dice...";
+
+      let ticks = 0;
+      const rollInterval = setInterval(() => {
+        const tempFace = Math.floor(Math.random() * 6) + 1;
+        diceBtn.textContent = tempFace;
+        ticks++;
+
+        if (ticks >= 10) {
+          clearInterval(rollInterval);
+          diceBtn.classList.remove("rolling");
+          const finalRoll = Math.floor(Math.random() * 6) + 1;
+          diceBtn.textContent = finalRoll;
+          flipsRemaining = Math.min(finalRoll, remainingDeckCount);
+          flipsRemainingEl.textContent = flipsRemaining;
+          statusText.textContent = `You rolled a ${finalRoll}! Flip and discard ${flipsRemaining} card(s).`;
+          isRolling = false;
+
+          // Chance to trigger Gas Character right after rolling
+          if (Math.random() < 0.45) {
+            showGasCharacter();
+          }
+        }
+      }, 60);
+    });
+
+    // Flip and Discard Card with Animation
+    function handleCardClick(card) {
+      if (isRolling || isAnimatingCard) return;
+      if (card.classList.contains("flipped") || card.classList.contains("discarded")) return;
+
+      if (flipsRemaining <= 0) {
+        statusText.textContent = "Roll the dice in the top right corner first!";
+        return;
+      }
+
+      isAnimatingCard = true;
+      card.classList.add("flipped");
+      statusText.textContent = "Practice the articulation word! Discarding soon...";
+
+      // Keep the flipped articulation card visible briefly so the player can say the word, then animate discard
+      setTimeout(() => {
+        card.classList.add("discarded");
+        flipsRemaining--;
+        remainingDeckCount--;
+        flipsRemainingEl.textContent = flipsRemaining;
+        isAnimatingCard = false;
+
+        if (remainingDeckCount === 0) {
+          statusText.textContent = "🎉 All cards cleared! Click 'Reset Deck' to play again.";
+        } else if (flipsRemaining > 0) {
+          statusText.textContent = `Great job! Flip ${flipsRemaining} more card(s).`;
+        } else {
+          statusText.textContent = "Turn complete! Roll the dice in the top right corner for the next turn.";
+        }
+      }, 1400);
+    }
+
+    // Randomly Show the 'gas.png' Character
+    function showGasCharacter() {
+      if (gasCharacter.classList.contains("visible")) return;
+
+      const padding = 180;
+      const maxX = Math.max(20, window.innerWidth - padding);
+      const maxY = Math.max(120, window.innerHeight - padding);
+
+      const randomX = Math.floor(Math.random() * (maxX - 20)) + 20;
+      const randomY = Math.floor(Math.random() * (maxY - 120)) + 120;
+
+      gasCharacter.style.left = `${randomX}px`;
+      gasCharacter.style.top = `${randomY}px`;
+      gasCharacter.classList.remove("pressed");
+      gasCharacter.classList.add("visible");
+
+      // Hide automatically after a few seconds if not clicked
+      setTimeout(() => {
+        if (gasCharacter.classList.contains("visible") && !gasCharacter.classList.contains("pressed")) {
+          gasCharacter.classList.remove("visible");
+        }
+      }, 5000);
+    }
+
+    function scheduleRandomGasCharacter() {
+      if (gasTimer) clearTimeout(gasTimer);
+      const nextDelay = Math.floor(Math.random() * 8000) + 6000; // Every 6–14 seconds
+      gasTimer = setTimeout(() => {
+        showGasCharacter();
+        scheduleRandomGasCharacter();
+      }, nextDelay);
+    }
+
+    // Play Fart Sound When Gas Character is Pressed
+    gasCharacter.addEventListener("click", () => {
+      gasCharacter.classList.add("pressed");
+      statusText.textContent = "💨 GAS OUT! Pffft!";
+
+      // Play sound/fart.mp3 (or .wav)
+      fartAudio.currentTime = 0;
+      fartAudio.play().catch(() => {
+        // Fallback Web Audio API synthesized fart sound if 'sound/fart' file isn't found yet
+        playFallbackFartSound();
+      });
+
+      setTimeout(() => {
+        gasCharacter.classList.remove("visible", "pressed");
+      }, 550);
+    });
+
+    // Synthesized fallback sound in case the local audio file is missing during testing
+    function playFallbackFartSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(110, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(38, ctx.currentTime + 0.45);
+        gain.gain.setValueAtTime(0.4, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.45);
+      } catch (e) {
+        console.warn("Audio playback failed:", e);
+      }
+    }
+
+    resetBtn.addEventListener("click", initGame);
+
+    // Start the game on page load
+    initGame();
+  </script>
+</body>
+</html>
